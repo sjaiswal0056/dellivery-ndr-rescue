@@ -1,0 +1,9 @@
+node_modules/
+dist/
+web/dist/
+.env
+_pilot_pack/
+data/store.json
+data/eval_results.json
+*.log
+.DS_Store
