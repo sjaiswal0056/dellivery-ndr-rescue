@@ -49,6 +49,25 @@ export function createApp(opts?: {
   const bg = startBackgroundServices(store, orchestrator);
   const evalHooksEnabled = opts?.enableEvalHooks ?? env.enableEvalHooks;
 
+  const resolveDemoTmsBaseUrl = (req: express.Request): string => {
+    if (opts?.tmsBaseUrlOverride) return opts.tmsBaseUrlOverride;
+    if (env.useLocalMockTms && env.isVercel && req.headers.host) {
+      const proto = (req.headers['x-forwarded-proto'] as string)?.split(',')[0] || 'https';
+      return `${proto}://${req.headers.host}/mock-tms`;
+    }
+    return effectiveTmsBaseUrl;
+  };
+
+  // Flush store synchronously on Vercel serverless after mutating requests
+  if (env.isVercel) {
+    app.use((req, res, next) => {
+      if (req.method !== 'GET') {
+        res.on('finish', () => store.flush());
+      }
+      next();
+    });
+  }
+
   // Health & runtime status
   app.get('/api/health', (_req, res) => {
     res.json({
@@ -184,8 +203,10 @@ export function createApp(opts?: {
         const result = await orchestrator.startConversationFromNdr({
           ndr: created,
           tmsApiKey: env.mockTmsApiKey,
+          tmsBaseUrl: resolveDemoTmsBaseUrl(req),
           source: 'chat_simulator',
         });
+        if (env.isVercel) store.flush();
         return res.status(201).json({
           conversation_id: result.conversation_id,
           messages: result.messages,
@@ -196,9 +217,10 @@ export function createApp(opts?: {
       const result = await orchestrator.startConversationFromAwb({
         awb: targetAwb,
         tmsApiKey: env.useLocalMockTms ? env.mockTmsApiKey : env.tmsApiKey,
-        tmsBaseUrl: effectiveTmsBaseUrl,
+        tmsBaseUrl: resolveDemoTmsBaseUrl(req),
         source: 'chat_simulator',
       });
+      if (env.isVercel) store.flush();
       res.status(201).json({
         conversation_id: result.conversation_id,
         messages: result.messages,
@@ -317,7 +339,7 @@ export function createApp(opts?: {
     res.json(result);
   });
 
-  app.post('/api/admin/seed-demo', async (_req, res) => {
+  app.post('/api/admin/seed-demo', async (req, res) => {
     // Seed 6 rich demo conversations covering all 5 reason codes + 4 languages
     const specs = [
       { reason_code: 'CUSTOMER_NOT_REACHABLE', language: 'hinglish', brand: 'Bewakoof', city: 'Mumbai', customer_name: 'Rohan Sharma', turns: ['Main ghar pe nahi tha, parso subah theek hai', 'Haan sahi hai'] },
@@ -333,6 +355,7 @@ export function createApp(opts?: {
       const started = await orchestrator.startConversationFromNdr({
         ndr,
         tmsApiKey: env.mockTmsApiKey,
+        tmsBaseUrl: resolveDemoTmsBaseUrl(req),
         source: 'chat_simulator',
       });
       created.push(started.conversation_id);

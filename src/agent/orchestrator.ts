@@ -56,8 +56,9 @@ export class NdrOrchestrator {
   private defaultTmsBaseUrl: string;
   private defaultTmsApiKey: string;
   private rateLimitRpm: number;
-  // In-memory only: per-conversation TMS API key (never written to disk or logged!)
+  // In-memory only: per-conversation TMS API key & base URL (never written to disk or logged!)
   private convTmsKeys = new Map<string, string>();
+  private convTmsBaseUrls = new Map<string, string>();
   private convTmsClients = new Map<string, TmsClient>();
 
   constructor(opts: {
@@ -88,7 +89,8 @@ export class NdrOrchestrator {
 
   getClientForConversation(conv: Conversation): TmsClient {
     const key = this.convTmsKeys.get(conv.id) || this.defaultTmsApiKey;
-    return this.getClientForKey(key);
+    const baseUrl = this.convTmsBaseUrls.get(conv.id) || this.defaultTmsBaseUrl;
+    return this.getClientForKey(key, baseUrl);
   }
 
   private pushOutbound(conv: Conversation, rawText: string, channel: 'whatsapp' | 'voice' | 'ops' = 'whatsapp'): string {
@@ -150,6 +152,7 @@ export class NdrOrchestrator {
     const result = await this.startConversationFromNdr({
       ndr,
       tmsApiKey: apiKey,
+      tmsBaseUrl: params.tmsBaseUrl,
       source: params.source,
       isEval: params.isEval,
     });
@@ -159,6 +162,7 @@ export class NdrOrchestrator {
   async startConversationFromNdr(params: {
     ndr: NdrEvent;
     tmsApiKey?: string;
+    tmsBaseUrl?: string;
     source: Conversation['source'];
     isEval?: boolean;
   }): Promise<{ conversation_id: string; messages: Array<{ text: string }>; conversation: Conversation }> {
@@ -227,6 +231,9 @@ export class NdrOrchestrator {
 
     if (apiKey) {
       this.convTmsKeys.set(convId, apiKey);
+    }
+    if (params.tmsBaseUrl) {
+      this.convTmsBaseUrls.set(convId, params.tmsBaseUrl);
     }
     this.store.seenNdrIds.add(ndr.ndr_id);
 

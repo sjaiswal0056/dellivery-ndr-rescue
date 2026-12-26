@@ -36,9 +36,11 @@ function num(val: string | undefined, fallback: number): number {
 
 const port = num(process.env.PORT, 3000);
 const useLocalMock = bool(process.env.USE_LOCAL_MOCK_TMS, !process.env.TMS_API_KEY);
+const isVercel = process.env.VERCEL === '1' || Boolean(process.env.VERCEL_ENV);
 
 export const env = {
   port,
+  isVercel,
   nodeEnv: process.env.NODE_ENV || 'development',
   enableEvalHooks: bool(process.env.ENABLE_EVAL_HOOKS, true),
   tmsBaseUrl: (process.env.TMS_BASE_URL || 'https://d2fx6o52qv8n2b.cloudfront.net').replace(/\/+$/, ''),
@@ -59,7 +61,7 @@ export const env = {
   openaiModel: process.env.OPENAI_MODEL || 'gpt-4o-mini',
   openaiBaseUrl: (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, ''),
   dataDir: path.resolve(process.cwd(), 'data'),
-  storePath: path.resolve(process.cwd(), 'data', 'store.json'),
+  storePath: isVercel ? '/tmp/dellivery-store.json' : path.resolve(process.cwd(), 'data', 'store.json'),
 };
 
 export function getEffectiveTmsBaseUrl(): string {

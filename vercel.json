@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "installCommand": "npm install --include=dev",
+  "buildCommand": "npm run build",
+  "outputDirectory": "web/dist",
+  "functions": {
+    "api/index.js": {
+      "includeFiles": "{data/**,dist/**}",
+      "maxDuration": 30
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index.js" },
+    { "source": "/mock-tms/(.*)", "destination": "/api/index.js" },
+    { "source": "/((?!assets/|api/|mock-tms/).*)", "destination": "/index.html" }
+  ]
+}
