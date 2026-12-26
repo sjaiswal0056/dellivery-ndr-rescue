@@ -1,5 +1,7 @@
 # Dellivery NDR Rescue 🚚💬
 
+**Live Demo:** https://dellivery-ndr-rescue-tau.vercel.app
+
 AI-powered multilingual NDR (Non-Delivery Report) rescue platform built for the Dellivery Forward Deployed Engineer challenge. Reaches customers on a WhatsApp-style chat in **English, Hinglish, Hindi (देवनागरी), and Tamil (தமிழ்)**, resolves delivery failures with mandatory confirmation and pincode verification, writes back idempotently to the TMS, and gives the ops desk live visibility and human takeover.
 
 See [`ARCHITECTURE.md`](ARCHITECTURE.md) for system diagram, data model, idempotency design, and trade-offs, and [`docs/discovery.md`](docs/discovery.md) for the M1 discovery note.
@@ -11,7 +13,7 @@ See [`ARCHITECTURE.md`](ARCHITECTURE.md) for system diagram, data model, idempot
 **Prerequisites:** Node.js 20+ (tested on Node 22.18.0), npm.
 
 ```bash
-git clone <YOUR_PUBLIC_REPO_URL>
+git clone https://github.com/sjaiswal0056/dellivery-ndr-rescue.git
 cd dellivery-ndr-rescue
 npm install
 cp .env.example .env    # On Windows PowerShell: copy .env.example .env
